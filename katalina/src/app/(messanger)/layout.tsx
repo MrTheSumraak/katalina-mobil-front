@@ -1,12 +1,15 @@
 "use client"
 
 import BottomNav from "@/components/bottomNav/bottomNav";
+import { useUserStore } from "@/store/user.store";
 
 export default function ChatLayout({ children }: { children: React.ReactNode }) {
+    const { me } = useUserStore()
+    const meId = me?.id
     return (
         <div className="flex flex-col flex-1 min-h-0">
             <main className="flex-1">{children}</main>
-            <BottomNav />
+            <BottomNav id={meId} />
         </div>
     );
 }

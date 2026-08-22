@@ -4,41 +4,36 @@ export async function POST(req: Request) {
     try {
         const { email, password } = await req.json();
 
-        const backendRes = await fetch(
-            `${process.env.NEXT_PUBLIC_BACKEND_URL}/login`,
-            {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email, password }),
-            },
-        );
+        if (!email || !password) {
+            return NextResponse.json({ error: "Введите email и пароль" }, { status: 400 });
+        }
+
+        const backendRes = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/login`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password }),
+        });
+
+        const backendJson = await backendRes.json().catch(() => ({}));
 
         if (!backendRes.ok) {
-            const error = await backendRes.json().catch(() => ({}));
+            // бек отдаёт { status:"error", code, message } — берём message
             return NextResponse.json(
-                { error: error.message ?? "Login failed" },
+                { error: backendJson.message ?? "Не удалось войти" },
                 { status: backendRes.status },
             );
         }
 
-        const responseData = await backendRes.json();
-        const response = NextResponse.json(
-            { data: responseData },
-            { status: 200 },
-        );
+        // backendJson: { status: "ok", data: <профиль или null> }
+        const response = NextResponse.json({ data: backendJson.data ?? null }, { status: 200 });
 
-        // Пробрасываем куки от бека
-        const setCookie = backendRes.headers.getSetCookie();
-        setCookie.forEach((cookie) => {
+        backendRes.headers.getSetCookie().forEach((cookie) => {
             response.headers.append("Set-Cookie", cookie);
         });
 
         return response;
     } catch (err) {
         console.error(err);
-        return NextResponse.json(
-            { error: "Internal server error" },
-            { status: 500 },
-        );
+        return NextResponse.json({ error: "Internal server error" }, { status: 500 });
     }
 }

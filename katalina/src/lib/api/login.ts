@@ -1,17 +1,17 @@
-export const login = async (email: string, password: string) => {
-    console.log("login data", email, password);
+import { TUser } from "@/lib/types.ts/userType";
+
+export const login = async (email: string, password: string): Promise<TUser | null> => {
     const res = await fetch("/api/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
     });
 
+    const json = await res.json();
+
     if (!res.ok) {
-        console.error(res);
-        throw new Error("Failed to login");
+        throw new Error(json.error ?? "Неверный email или пароль");
     }
 
-    const { data: responseData } = await res.json();
-    console.log("responseData", responseData);
-    return responseData;
+    return json.data ?? null;
 };

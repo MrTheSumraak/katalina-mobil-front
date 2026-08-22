@@ -11,11 +11,15 @@ const items = [
     { href: "/profile", icon: User, label: "Профиль" },
 ];
 
-export default function BottomNav() {
-    const pathname = usePathname();
-    const isChatDialog = !items.some((item) => item.href === pathname) && pathname !== "/";
+interface IBottomNav {
+    id?: string
+}
 
-    if (isChatDialog) return null;
+export default function BottomNav({id}: IBottomNav) {
+    const pathname = usePathname();
+    const isChatDialog = pathname !== "/";
+
+    // if (isChatDialog) return null;
 
     return (
         <nav
@@ -25,7 +29,7 @@ export default function BottomNav() {
             {items.map(({ href, icon: Icon, label }) => {
                 const active = pathname === href;
                 return (
-                    <Link key={href} href={href} className="flex flex-col items-center gap-1">
+                    <Link key={`${href}/${id}`} href={`${href}/${id}`} className="flex flex-col items-center gap-1">
                         <Icon
                             size={22}
                             strokeWidth={2}
