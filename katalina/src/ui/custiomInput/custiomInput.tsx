@@ -22,7 +22,6 @@ const CustomInput = ({
     value,
     setValue,
 }: ICustomInput) => {
-    //   const [value, setValue] = useState<string>("");
     const [errorMessage, setErrorMessage] = useState<string>("");
     return (
         <div className="w-full">
@@ -45,16 +44,14 @@ const CustomInput = ({
                     id={idInput}
                     type="text"
                     placeholder={placeholder}
-                    className="w-full bg-mist-900 text-(--color-accent)
-                 rounded-full py-2.5 pl-10 pr-3 outline-none
-                 focus:border-(--color-accent) transition-colors"
+                    className="w-full bg-mist-900 text-(--color-accent) rounded-full py-2.5 pl-10 pr-3 outline-none focus:border-(--color-accent) transition-colors"
                 />
             </div>
 
             {(hintText || errorMessage) && (
                 <p
                     style={{
-                        color: errorMessage && "#EA3323",
+                        color: errorMessage ? "#EA3323" : undefined,
                     }}
                     className="text-xs text-(--color-text-secondary)"
                 >

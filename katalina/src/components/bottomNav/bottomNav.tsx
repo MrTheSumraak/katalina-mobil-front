@@ -3,7 +3,6 @@
 import { MessageCircle, Search, Camera, User } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
 
 const items = [
     { href: "/", icon: MessageCircle, label: "Чаты" },
@@ -14,12 +13,13 @@ const items = [
 
 export default function BottomNav() {
     const pathname = usePathname();
-    const isEmpty = pathname === "/" || pathname === "";
+    const isChatDialog = !items.some((item) => item.href === pathname) && pathname !== "/";
 
-    if (!isEmpty) return
+    if (isChatDialog) return null;
+
     return (
         <nav
-            className="flex justify-around items-center border-t border-border bg-surface py-3"
+            className="flex justify-around items-center border-t border-border bg-surface py-3 shrink-0"
             style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}
         >
             {items.map(({ href, icon: Icon, label }) => {

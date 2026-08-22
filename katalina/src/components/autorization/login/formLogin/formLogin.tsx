@@ -4,6 +4,7 @@ import useHandleLogin, { TLoginFormData } from "@/hooks/useLogin";
 import CustomInput from "@/ui/custiomInput/custiomInput";
 import CustomToast from "@/ui/customToast/customToast";
 import PersonIcon from "@/ui/icons/personIcon";
+import Link from "next/link";
 import { useState, useEffect } from "react";
 
 const FormLogin = () => {
@@ -34,8 +35,10 @@ const FormLogin = () => {
         <form
             onSubmit={(e) => {
                 e.preventDefault();
+                e.stopPropagation();
                 handleLogin();
             }}
+            
             className="flex flex-col gap-3"
         >
             <div className="flex flex-col gap-1.25 animate-[fadeUp_.5s_ease_.12s_both]">
@@ -58,12 +61,12 @@ const FormLogin = () => {
                     <label className="text-[11px] font-semibold text-white/38 tracking-[.5px] uppercase">
                         Пароль
                     </label>
-                    <a
+                    <Link
                         href="/forgot-password"
                         className="text-[11px] text-[#a78bfa] hover:text-[#c4b5fd] transition-colors"
                     >
                         Забыли пароль?
-                    </a>
+                    </Link>
                 </div>
                 <CustomInput
                     name="password"
@@ -104,12 +107,12 @@ const FormLogin = () => {
 
             <p className="text-center text-white/38 text-[13px] animate-[fadeUp_.5s_ease_.36s_both]">
                 Нет аккаунта?{" "}
-                <a
+                <Link
                     href="/register"
                     className="text-[#a78bfa] hover:text-[#c4b5fd] transition-colors"
                 >
                     Создать
-                </a>
+                </Link>
             </p>
         </form>
     );

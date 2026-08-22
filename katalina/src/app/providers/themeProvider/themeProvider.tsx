@@ -13,9 +13,7 @@ export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
             enableSystem={false}
             {...props}
         >
-            <div className="flex flex-col h-screen w-screen bg-(--katalina-bg) text-white">
-                {children}
-            </div>
+            {children}
         </NextThemesProvider>
     );
 }

@@ -26,7 +26,7 @@ const useHandleLogin = (formData: TLoginFormData) => {
             setLoading(true);
             await login(formData.email, formData.password);
             setSuccess(true);
-            setTimeout(() => router.push("/chats"), 1000);
+            setTimeout(() => router.push("/"), 1000);
         } catch {
             setError("Неверный email или пароль.");
         } finally {

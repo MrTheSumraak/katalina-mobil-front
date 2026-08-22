@@ -52,7 +52,16 @@ const Dialog = ({ chatId }: IDialog) => {
         <div className="flex w-screen flex-col h-screen bg-bg">
             {/* Header */}
             <div className="flex items-center gap-3 border-b border-border">
-                <button onClick={() => router.back()} aria-label="Назад">
+                <button
+                    onClick={() => {
+                        if (window.history.length > 2) {
+                            router.back()
+                        } else {
+                            router.push("/")
+                        }
+                    }}
+                    aria-label="Назад"
+                >
                     <ChevronLeft size={22} className="text-text-muted shrink-0" />
                 </button>
 

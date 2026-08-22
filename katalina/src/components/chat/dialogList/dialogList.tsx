@@ -2,14 +2,14 @@ import DialogLink from "@/components/dialogLink/dialogLink"
 import { GetChatsResponse } from "@/lib/types.ts/responseType"
 
 interface IDialogList {
-    dialog: GetChatsResponse
+    dialogs: GetChatsResponse
 }
 
-const DialogList = ({ dialog }: IDialogList) => {
+const DialogList = ({ dialogs }: IDialogList) => {
     return (
         <div className="flex flex-col">
-            {dialog?.map((chat) => (
-                <DialogLink key={chat.name} dialog={chat} />
+            {dialogs?.map((dialog) => (
+                <DialogLink key={dialog.name} dialog={dialog} />
             ))}
         </div>
     )

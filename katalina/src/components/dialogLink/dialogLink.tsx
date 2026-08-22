@@ -1,3 +1,4 @@
+import Link from "next/link"
 import { GetChatsResponseItem } from "@/lib/types.ts/responseType"
 
 interface IDialogLink {
@@ -6,9 +7,8 @@ interface IDialogLink {
 
 const DialogLink = ({ dialog }: IDialogLink) => {
     return (
-        <a
+        <Link
             href={`/chat/${dialog.id}`}
-            key={dialog.name}
             className="flex items-center gap-3 px-4 py-3 active:bg-surface-2 transition-colors"
         >
             <div className="relative">
@@ -32,7 +32,7 @@ const DialogLink = ({ dialog }: IDialogLink) => {
                     )}
                 </div>
             </div>
-        </a>
+        </Link>
     )
 }
 

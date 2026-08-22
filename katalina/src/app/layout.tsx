@@ -1,4 +1,5 @@
 import "./globals.css";
+import ErudaDebug from "./providers/edugaProvider";
 import { QueryProvider } from "./providers/queryProvider/queryProvider";
 import { ThemeProvider } from "./providers/themeProvider/themeProvider";
 import { Toaster } from "react-hot-toast";
@@ -17,16 +18,19 @@ export const viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ru">
+    <html lang="ru" suppressHydrationWarning>
       <body className="antialiased overflow-hidden">
+        {/* <ErudaDebug> */}
         <QueryProvider>
           <ThemeProvider>
-            <div className="mx-auto max-w-md h-dvh bg-bg flex flex-col overflow-hidden">
+            <main className="mx-auto max-w-md w-full h-dvh bg-bg flex flex-col">
               {children}
-            </div>
+              <ErudaDebug />
+            </main>
             <Toaster position="bottom-right" />
           </ThemeProvider>
         </QueryProvider>
+        {/* </ErudaDebug > */}
       </body>
     </html>
   );
