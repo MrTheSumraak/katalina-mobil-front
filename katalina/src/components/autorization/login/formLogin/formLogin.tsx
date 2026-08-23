@@ -4,6 +4,7 @@ import useHandleLogin, { TLoginFormData } from "@/hooks/useHandleLogin";
 import CustomInput from "@/ui/custiomInput/custiomInput";
 import CustomToast from "@/ui/customToast/customToast";
 import PersonIcon from "@/ui/icons/personIcon";
+import { InlineSpinner } from "@/ui/loader/loader";
 import Link from "next/link";
 import { useState, useEffect } from "react";
 
@@ -96,7 +97,13 @@ const FormLogin = () => {
                         : "linear-gradient(135deg,#7c3aed,#4f46e5)",
                 }}
             >
-                {loading ? "Входим..." : "✦ Войти"}
+                {loading ? (
+                    <>
+                        <InlineSpinner /> Входим...
+                    </>
+                ) : (
+                    "✦ Войти"
+                )}
             </button>
 
             <div className="flex items-center gap-3 my-1 animate-[fadeUp_.5s_ease_.32s_both]">

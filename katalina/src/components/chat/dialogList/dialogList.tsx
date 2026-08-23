@@ -9,7 +9,7 @@ const DialogList = ({ dialogs }: IDialogList) => {
     return (
         <div className="flex flex-col">
             {dialogs?.map((dialog) => (
-                <DialogLink key={dialog.name} dialog={dialog} />
+                <DialogLink key={dialog.id} dialog={dialog} />
             ))}
         </div>
     )

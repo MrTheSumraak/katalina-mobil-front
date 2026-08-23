@@ -6,35 +6,36 @@ import { ProfileFetchError } from "@/lib/classes/classes";
 import { useUserStore } from "@/store/user.store";
 import { useQuery } from "@tanstack/react-query";
 
+// Общая форма профиля для чужого (публичного) и своего профиля.
+// Публичный профиль (/users/{id}) не содержит email/phone/birthday —
+// поэтому они опциональны здесь.
 export interface IUserProfile {
     id: string;
     username: string;
-    email: string;
+    email?: string;
+    phone?: string | null;
+    birthday?: string | null;
+    bio: string | null;
     avatarUrl: string | null;
     status: string;
+    isOnline: boolean;
     firstName: string | null;
     lastName: string | null;
+    lastSeenAt: string | null;
 }
 
 export const useGetUserProfile = (userId?: string) => {
     const meId = useUserStore((s) => s.me?.id);
+    const hasHydrated = useUserStore((s) => s.hasHydrated);
 
-    if (!meId) {
-        getMe().then((res) => {
-            return res
-        }).catch((e) => {
-            throw new Error('Не удалось загрузить профиль')
-        })
-    }
+    const isMe = Boolean(meId) && meId === userId;
 
-    const isMe = meId === userId;
     const query = useQuery({
-        queryKey: ["profile", isMe ? "me" : userId],
+        queryKey: ["profile", userId, isMe],
         queryFn: () => (isMe ? getMe() : getUserProfile(userId as string)),
-        enabled: Boolean(userId), // не запускать запрос, пока id не пришёл
-        staleTime: 60 * 1000,     // профиль не считается устаревшим целую минуту — меньше лишних рефетчей
+        enabled: Boolean(userId) && hasHydrated,
+        staleTime: 60 * 1000,
         retry: (failureCount, error) => {
-            // 404/401 — retry бессмысленен, а вот сетевой сбой можно попробовать ещё раз
             if (error instanceof ProfileFetchError && (error.status === 404 || error.status === 401)) {
                 return false;
             }
@@ -45,7 +46,7 @@ export const useGetUserProfile = (userId?: string) => {
     return {
         profile: query.data ?? null,
         isMe,
-        isLoading: query.isLoading,
+        isLoading: query.isLoading || !hasHydrated,
         isError: query.isError,
         error: query.error instanceof Error ? query.error.message : null,
         refetch: query.refetch,

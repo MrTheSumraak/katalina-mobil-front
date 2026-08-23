@@ -6,6 +6,7 @@ interface IDialogLink {
 }
 
 const DialogLink = ({ dialog }: IDialogLink) => {
+    console.log('DIALOG: ', dialog)
     return (
         <Link
             href={`/chat/${dialog.id}`}

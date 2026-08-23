@@ -5,9 +5,10 @@ import DialogList from "../dialogList/dialogList"
 import UserSearch from "@/components/userSearch/userSearch"
 import { useGetChats } from "@/hooks/useGetChats"
 import { useSearch } from "@/hooks/useSearch"
+import Loader from "@/ui/loader/loader"
 
 const Chats = () => {
-    const { data, error } = useGetChats()
+    const { data, error, isLoading: isChatsLoading } = useGetChats()
     const { query, setQuery, results, isLoading } = useSearch()
 
     return (
@@ -24,9 +25,15 @@ const Chats = () => {
             />
 
             {!query.trim() && (
-                <div className="flex-1 overflow-y-auto w-full">
-                    {!data || data.length === 0 ? (
-                        <div className="flex items-center justify-center w-full h-full">
+                <div className="flex-1 overflow-y-auto w-full flex flex-col">
+                    {isChatsLoading ? (
+                        <Loader label="Загружаем чаты..." />
+                    ) : error ? (
+                        <div className="flex flex-1 items-center justify-center">
+                            <p className="text-red-400 text-sm">Не удалось загрузить чаты</p>
+                        </div>
+                    ) : !data || data.length === 0 ? (
+                        <div className="flex flex-1 items-center justify-center">
                             <p className="text-text-muted">Нет чатов</p>
                         </div>
                     ) : (

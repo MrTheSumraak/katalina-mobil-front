@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useCallback } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { fetchMessages } from "@/lib/api/getMessages/getMessages"
+import { markChatAsRead } from "@/lib/api/markChatRead/markChatRead"
 import { ChatFetchError } from "@/lib/classes/classes"
 
 export interface Message {
@@ -12,6 +13,14 @@ export interface Message {
     content: string
     type: string
     createdAt?: string
+    pending?: boolean // локальный флаг для оптимистичной отправки
+}
+
+interface PresenceEvent {
+    event: "presence"
+    userId: string
+    isOnline: boolean
+    lastSeenAt?: string
 }
 
 interface UseChatOptions {
@@ -19,29 +28,16 @@ interface UseChatOptions {
     senderId: string | undefined
 }
 
+const WS_URL = process.env.NEXT_PUBLIC_WS_URL ?? "ws://192.168.0.3:8081"
 
-const WS_URL = process.env.NEXT_PUBLIC_WS_URL ?? "ws://localhost:8081"
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://192.168.0.3:8081'
-
-
-async function markChatAsRead(chatId: string): Promise<void> {
-    // best-effort — если не прошло, не блокируем UI и не считаем это фатальной ошибкой
-    try {
-        await fetch(`${API_URL}/chats/read?chatId=${chatId}`, {
-            method: "POST",
-            credentials: "include",
-        })
-    } catch (err) {
-        console.warn("[useChat] markAsRead failed:", err)
-    }
+function isPresenceEvent(data: unknown): data is PresenceEvent {
+    return typeof data === "object" && data !== null && (data as any).event === "presence"
 }
-
 
 export function useChat({ chatId, senderId }: UseChatOptions) {
     const queryClient = useQueryClient()
     const queryKey = ["messages", chatId]
 
-    // --- История сообщений ---
     const {
         data: messages = [],
         isLoading,
@@ -53,19 +49,16 @@ export function useChat({ chatId, senderId }: UseChatOptions) {
         staleTime: 10 * 1000,
     })
 
-    // Помечаем чат прочитанным один раз после успешной загрузки истории
     useEffect(() => {
-        if (chatId && !isLoading && messages.length >= 0) {
-            markChatAsRead(chatId)
-        }
-        // намеренно не добавляем messages/isLoading в зависимости —
-        // нужно сработать один раз при смене чата, не при каждом обновлении списка
+        if (chatId) markChatAsRead(chatId)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [chatId])
 
-    // --- WebSocket ---
     const [isConnected, setIsConnected] = useState(false)
     const [wsError, setWsError] = useState<string | null>(null)
+    const [companionOnline, setCompanionOnline] = useState<boolean | null>(null)
+    const [companionLastSeenAt, setCompanionLastSeenAt] = useState<string | null>(null)
+
     const wsRef = useRef<WebSocket | null>(null)
     const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
     const reconnectAttemptsRef = useRef(0)
@@ -75,6 +68,7 @@ export function useChat({ chatId, senderId }: UseChatOptions) {
 
         const ws = new WebSocket(`${WS_URL}/ws?chatId=${chatId}`)
         wsRef.current = ws
+        console.log('WS: ',ws)
 
         ws.onopen = () => {
             setIsConnected(true)
@@ -83,16 +77,38 @@ export function useChat({ chatId, senderId }: UseChatOptions) {
         }
 
         ws.onmessage = (event) => {
+            let data: unknown
             try {
-                const msg: Message = JSON.parse(event.data)
-                // Добавляем новое сообщение прямо в кэш React Query — единый источник правды
-                queryClient.setQueryData<Message[]>(queryKey, (prev = []) => {
-                    if (prev.some((m) => m.id === msg.id)) return prev
-                    return [...prev, msg]
-                })
+                data = JSON.parse(event.data)
             } catch {
                 console.error("[useChat] parse error:", event.data)
+                return
             }
+
+            if (isPresenceEvent(data)) {
+                if (data.userId !== senderId) {
+                    setCompanionOnline(data.isOnline)
+                    setCompanionLastSeenAt(data.lastSeenAt ?? null)
+                }
+                return
+            }
+
+            const msg = data as Message
+            queryClient.setQueryData<Message[]>(queryKey, (prev = []) => {
+                if (prev.some((m) => m.id === msg.id)) return prev
+
+                // заменяем свой же оптимистичный (pending) дубль реальным сообщением
+                const optimisticIdx = prev.findIndex(
+                    (m) => m.pending && m.senderId === msg.senderId && m.content === msg.content
+                )
+                if (optimisticIdx !== -1) {
+                    const next = [...prev]
+                    next[optimisticIdx] = msg
+                    return next
+                }
+
+                return [...prev, msg]
+            })
         }
 
         ws.onclose = (event) => {
@@ -107,9 +123,8 @@ export function useChat({ chatId, senderId }: UseChatOptions) {
         ws.onerror = () => {
             setWsError("Ошибка соединения с сервером")
         }
-        // queryClient и queryKey стабильны по ссылке между рендерами для одного chatId, безопасно не включать
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [chatId])
+    }, [chatId, senderId])
 
     useEffect(() => {
         connect()
@@ -120,24 +135,44 @@ export function useChat({ chatId, senderId }: UseChatOptions) {
     }, [connect])
 
     const sendMessage = useCallback(
-        (content: string) => {
-            if (!content.trim()) return
+        (content: string): boolean => {
+            const trimmed = content.trim()
+            if (!trimmed) return false
+
+            if (!senderId) {
+                setWsError("Не удалось определить пользователя, перезайдите")
+                return false
+            }
 
             if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
+                console.log('DEBAG WS: ', wsRef.current, wsRef.current?.readyState)
                 setWsError("Нет соединения, попробуй позже")
-                return
+                return false
             }
+
+            // оптимистично показываем сообщение сразу, пока ждём ответ по WS
+            const optimistic: Message = {
+                id: `tmp-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+                chatId,
+                senderId,
+                content: trimmed,
+                type: "text",
+                createdAt: new Date().toISOString(),
+                pending: true,
+            }
+            queryClient.setQueryData<Message[]>(queryKey, (prev = []) => [...prev, optimistic])
 
             wsRef.current.send(
                 JSON.stringify({
                     chatId,
                     senderId,
-                    content: content.trim(),
+                    content: trimmed,
                     type: "text",
                 })
             )
+            return true
         },
-        [chatId, senderId]
+        [chatId, senderId, queryClient, queryKey]
     )
 
     const error =
@@ -148,5 +183,13 @@ export function useChat({ chatId, senderId }: UseChatOptions) {
                 ? "Не удалось загрузить сообщения"
                 : null)
 
-    return { messages, sendMessage, isConnected, isLoading, error }
+    return {
+        messages,
+        sendMessage,
+        isConnected,
+        isLoading,
+        error,
+        companionOnline,
+        companionLastSeenAt,
+    }
 }

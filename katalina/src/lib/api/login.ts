@@ -1,17 +1,9 @@
-import { TUser } from "@/lib/types.ts/userType";
+import { TUser } from "@/lib/types.ts/userType"
+import { apiFetch } from "@/lib/api/http/http"
 
 export const login = async (email: string, password: string): Promise<TUser | null> => {
-    const res = await fetch("/api/login", {
+    return apiFetch<TUser | null>("/login", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
-    });
-
-    const json = await res.json();
-
-    if (!res.ok) {
-        throw new Error(json.error ?? "Неверный email или пароль");
-    }
-
-    return json.data ?? null;
-};
+    })
+}

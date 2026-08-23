@@ -1,6 +1,7 @@
 "use client"
 
 import { SearchUser } from "@/lib/api/search/search"
+import Loader from "@/ui/loader/loader"
 import { Search } from "lucide-react"
 import { useRouter } from "next/navigation"
 
@@ -32,7 +33,9 @@ const UserSearch = ({ query, setQuery, results, isLoading }: IUserSearch) => {
             {query.trim() && (
                 <ul className="flex flex-col px-2">
                     {isLoading && (
-                        <p className="px-2 py-3 text-sm text-text-muted">Поиск...</p>
+                        <div className="py-4">
+                            <Loader size={6} fullHeight={false} />
+                        </div>
                     )}
                     {!isLoading && results.length === 0 && (
                         <p className="px-2 py-3 text-sm text-text-muted">Никого не найдено</p>

@@ -2,6 +2,7 @@ import "./globals.css";
 import { QueryProvider } from "./providers/queryProvider/queryProvider";
 import { ThemeProvider } from "./providers/themeProvider/themeProvider";
 import { Toaster } from "react-hot-toast";
+import { UserBootstrap } from "./providers/UserBootstrapProvider/UserBootstrapProvider";
 
 export const metadata = {
   title: "Katalina",
@@ -21,10 +22,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="antialiased overflow-hidden">
         <QueryProvider>
           <ThemeProvider>
-            <main className="mx-auto max-w-md w-full h-dvh bg-bg flex flex-col">
-              {children}
-            </main>
-            <Toaster position="bottom-right" />
+            <UserBootstrap>
+              <main className="mx-auto max-w-md w-full h-dvh bg-bg flex flex-col">
+                {children}
+              </main>
+              <Toaster position="bottom-right" />
+            </UserBootstrap>
           </ThemeProvider>
         </QueryProvider>
       </body>

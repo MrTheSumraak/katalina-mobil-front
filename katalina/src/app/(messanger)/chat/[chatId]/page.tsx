@@ -2,11 +2,11 @@ import Dialog from "@/components/chat/dialog/dialog";
 
 type Props = {
     params: {
-        chatid: string;
+        chatId: string;
     };
 };
 
 export default async function ChatPage({ params }: Props) {
-    const { chatid } = params;
-    return <Dialog chatId={chatid} />;
+    const { chatId } = await params;
+    return <Dialog chatId={chatId} />;
 }

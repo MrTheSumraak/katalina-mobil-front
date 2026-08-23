@@ -6,6 +6,7 @@ import FieldGroup from "./fieldGroup/fieldGroup";
 import { getFieldGroup, TFormData } from "./formConfig/formConfig";
 import useHandleRegister from "@/hooks/useRegister";
 import CustomToast from "@/ui/customToast/customToast";
+import { InlineSpinner } from "@/ui/loader/loader";
 
 const FormRegister = () => {
     const [agree, setAgree] = useState<boolean>(false);
@@ -112,7 +113,13 @@ const FormRegister = () => {
                         : "linear-gradient(135deg,#7c3aed,#4f46e5)",
                 }}
             >
-                {loading ? "Создаём аккаунт..." : "✦ Создать аккаунт"}
+                {loading ? (
+                    <>
+                        <InlineSpinner /> Создаём аккаунт...
+                    </>
+                ) : (
+                    "✦ Создать аккаунт"
+                )}
             </button>
         </form>
     );
