@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 
+const BACK_URL = process.env.NEXT_PUBLIC_BACKEND_URL
+
 export async function POST(req: Request) {
     try {
         const { email, password } = await req.json();
@@ -8,7 +10,9 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: "Введите email и пароль" }, { status: 400 });
         }
 
-        const backendRes = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/login`, {
+        console.log('BACK_URL: ', BACK_URL)
+
+        const backendRes = await fetch(`${BACK_URL}/login`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ email, password }),

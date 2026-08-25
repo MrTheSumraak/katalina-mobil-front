@@ -1,4 +1,3 @@
-// Chats.tsx — единственный владелец состояния поиска
 "use client"
 
 import DialogList from "../dialogList/dialogList"
