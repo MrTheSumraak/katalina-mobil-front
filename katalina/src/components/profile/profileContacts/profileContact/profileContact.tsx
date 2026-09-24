@@ -3,7 +3,7 @@
 import { Pencil } from "lucide-react"
 import { useState } from "react"
 import { TIcon } from "../profileContacts"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useUpdateProfileInformation } from "@/hooks/useUpdateProfileInformation"
 
 interface IProfileContacts {
     icon: TIcon
@@ -23,27 +23,11 @@ const formatDisplayValue = (value: string | null | undefined, type?: string) => 
 }
 
 const ProfileContact = ({ icon, label, value, isMe, type = "text", onUpdate }: IProfileContacts) => {
-    const queryClient = useQueryClient();
-
     const [inputValue, setInputValue] = useState<string>(value || '')
-    const [isUpdate, setIsUpdate] = useState<boolean>(false)
 
-    const mutation = useMutation({
-        mutationFn: onUpdate,
-        onSuccess: () => {
-            // Реальные ключи запросов профиля — ["profile", "me"] (useGetMe) и
-            // ["profile", userId, isMe] (useGetUserProfile). Раньше здесь был
-            // инвалидейт по ["user"], которого не существует — карточка
-            // визуально не обновлялась после сохранения.
-            queryClient.invalidateQueries({
-                predicate: (query) => query.queryKey[0] === "profile",
-            });
-            setIsUpdate(false);
-        },
-        onError: (err) => {
-            console.error('Ошибка обновления:', err);
-        },
-    });
+    const { mutation, isUpdate, setIsUpdate } = useUpdateProfileInformation(onUpdate ? onUpdate : async (value: string) => {
+        console.warn(`onUpdate not provided for ${label}, value: ${value}`)
+    })
 
     const renderIcon = () => {
         const IconComponent = icon

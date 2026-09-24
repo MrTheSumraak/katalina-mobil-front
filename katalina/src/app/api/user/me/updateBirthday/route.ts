@@ -2,42 +2,54 @@ import { NextRequest, NextResponse } from "next/server"
 
 const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:8081"
 
+// Универсальный обработчик для PATCH/PUT
 export async function PATCH(req: NextRequest) {
-    const backendUrl = `${BACKEND_URL}/users/me/birthday`
+    return handleRequest(req)
+}
+export async function PUT(req: NextRequest) {
+    return handleRequest(req)
+}
 
+async function handleRequest(req: NextRequest) {
     try {
+        const backendUrl = `${BACKEND_URL}/users/me/phone${req.nextUrl.search}`
+
+        // Читаем тело один раз
+        const rawBody = await req.text()
+
         const backendRes = await fetch(backendUrl, {
-            method: "PATCH",
+            method: req.method,
             headers: {
-                "Content-Type": req.headers.get("content-type") ?? "application/json",
+                // Принудительно указываем правильный тип для Go-декодера
+                "Content-Type": "application/json",
+                cookie: req.headers.get("cookie") || "",
             },
-            body: req.body,
+            body: rawBody,
         })
 
-        return forwardResponse(backendRes)
-    } catch (error) {
-        console.error("Proxy error:", error)
-        return new NextResponse(JSON.stringify({ error: "Backend unreachable" }), {
-            status: 502,
-            headers: { "Content-Type": "application/json" },
-        })
+        return forwardResponse(backendRes, rawBody)
+    } catch (e) {
+        console.error(e)
+        return NextResponse.json({ error: "Proxy failed" }, { status: 502 })
     }
 }
 
-// Тот же forwardResponse, что и выше
-async function forwardResponse(backendRes: Response) {
-    const body = await backendRes.text()
-    const res = new NextResponse(body, {
+function forwardResponse(backendRes: Response, originalBody: string) {
+    const contentType = backendRes.headers.get("content-type") || "application/json"
+
+    // Оптимизация: не читаем тело заново, если оно нам не нужно для логики
+    const responseInit: ResponseInit = {
         status: backendRes.status,
         headers: {
-            "Content-Type": backendRes.headers.get("content-type") ?? "application/json",
+            "Content-Type": contentType,
         },
-    })
-
-    const setCookies = backendRes.headers.getAll("set-cookie")
-    for (const cookie of setCookies) {
-        res.headers.append("set-cookie", cookie)
     }
 
-    return res
+    const setCookie = backendRes.headers.get("set-cookie")
+    if (setCookie) {
+        responseInit.headers["set-cookie"] = setCookie
+    }
+
+    // Возвращаем оригинальное тело, которое уже считали
+    return new NextResponse(originalBody, responseInit)
 }
