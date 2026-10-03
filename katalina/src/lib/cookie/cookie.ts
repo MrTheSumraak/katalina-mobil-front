@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL
+const BASE_URL = process.env.BACKEND_URL ?? "http://localhost:8081"
 
 export const isTokenExpired = (token: string): boolean => {
     try {
@@ -17,7 +17,7 @@ export const isTokenExpired = (token: string): boolean => {
 export const tryRefresh = async (req: NextRequest): Promise<NextResponse> => {
 
     try {
-        const refreshRes = await fetch(`${BASE_URL}auth/refresh`, {
+        const refreshRes = await fetch(`${BASE_URL}/auth/refresh`, {
             method: "POST",
             // Пробрасываем куки запроса на бэк (там лежит refresh_token)
             headers: {

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-const BACK_URL = process.env.NEXT_PUBLIC_BACKEND_URL
+const BACK_URL = process.env.BACKEND_URL ?? "http://localhost:8081"
 
 export async function POST(req: Request) {
     try {

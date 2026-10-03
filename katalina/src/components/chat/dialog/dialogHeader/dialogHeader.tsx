@@ -2,6 +2,7 @@
 
 import { useChatInfo } from "@/hooks/useChatInfo";
 import { ChevronLeft, Phone, Video, MoreVertical } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 interface IDialogHeader {
@@ -9,7 +10,7 @@ interface IDialogHeader {
     companionOnline: boolean | null
 }
 
-const DialogHeader = ({ chatId, companionOnline }: IDialogHeader) => {
+const DialogHeader = ({ chatId, companionOnline, companionId }: IDialogHeader & { companionId: string | null }) => {
     const router = useRouter();
     const { data: chatInfo, isLoading: isChatInfoLoading } = useChatInfo(chatId);
 
@@ -30,23 +31,25 @@ const DialogHeader = ({ chatId, companionOnline }: IDialogHeader) => {
                 <ChevronLeft size={22} className="text-text-muted shrink-0" />
             </button>
 
-            <div className="w-9 h-9 rounded-full bg-surface-2 shrink-0 overflow-hidden flex items-center justify-center">
-                {chatInfo?.avatarUrl ? (
-                    <img src={chatInfo.avatarUrl} alt={chatInfo.name} className="w-full h-full object-cover" />
-                ) : (
-                    <span className="text-xs text-text-muted">{chatInfo?.name?.charAt(0).toUpperCase()}</span>
-                )}
-            </div>
+            <Link href={`/profile/${companionId ?? ""}`} className="flex items-center gap-3 flex-1 min-w-0">
+                <div className="w-9 h-9 rounded-full bg-surface-2 shrink-0 overflow-hidden flex items-center justify-center">
+                    {chatInfo?.avatarUrl ? (
+                        <img src={chatInfo.avatarUrl} alt={chatInfo.name} className="w-full h-full object-cover" />
+                    ) : (
+                        <span className="text-xs text-text-muted">{chatInfo?.name?.charAt(0).toUpperCase()}</span>
+                    )}
+                </div>
 
-            {/* TODO: сделать заход в профиль, добавить на беке id собеседника */}
-            <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium truncate">
-                    {isChatInfoLoading ? "..." : chatInfo?.name ?? "Собеседник"}
-                </p>
-                <p className={`text-xs ${isOnline ? "text-online" : "text-text-muted"}`}>
-                    {isOnline ? "Online" : "Offline"}
-                </p>
-            </div>
+                {/* TODO: сделать заход в профиль, добавить на беке id собеседника */}
+                <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium truncate">
+                        {isChatInfoLoading ? "..." : chatInfo?.name ?? "Собеседник"}
+                    </p>
+                    <p className={`text-xs ${isOnline ? "text-online" : "text-text-muted"}`}>
+                        {isOnline ? "Online" : "Offline"}
+                    </p>
+                </div>
+            </Link>
 
             <div className="flex items-center gap-4 shrink-0">
                 <button aria-label="Позвонить" className="text-text-muted"><Phone size={18} /></button>

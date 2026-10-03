@@ -5,6 +5,8 @@ import { TUser } from "@/lib/types.ts/userType";
 interface IUserStore {
     me: TUser | null;
     user: TUser | null;
+    activeCompanionId: { [chatId: string]: string | null };
+    setActiveCompanionId: (chatId: string, companionId: string | null) => void;
     isLoading: boolean;
     isMeLoading: boolean;
     hasHydrated: boolean;
@@ -22,6 +24,8 @@ export const useUserStore = create<IUserStore>()(
             (set) => ({
                 me: null,
                 user: null,
+                activeCompanionId: {},
+                setActiveCompanionId: (chatId, companionId) => set({ activeCompanionId: { ...set.activeCompanionId, [chatId]: companionId } }),
                 isLoading: false,
                 isMeLoading: true, // считаем "загружается", пока не доказано обратное
                 hasHydrated: false,

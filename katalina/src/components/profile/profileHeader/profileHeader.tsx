@@ -2,49 +2,48 @@
 
 import { useState } from "react"
 import { Camera, Circle, MessageCircle, Pencil, Phone } from "lucide-react"
-import Link from "next/link"
 import AvatarUploadModal from "@/components/modalWindow/avatarUrlUpload"
+import { useStartChat } from "@/hooks/useStartChat"
 
 interface IProfileHeader {
     avatarUrl: string | null
     username: string
     isMe: boolean
-    isOnline: string
+    isOnline: boolean
     lastSeen: string | null
+    userId: string
 }
 
-const ProfileHeader = ({ avatarUrl, isMe, isOnline, lastSeen, username }: IProfileHeader) => {
+const ProfileHeader = ({ avatarUrl, isMe, isOnline, lastSeen, username, userId }: IProfileHeader) => {
     const [modalOpen, setModalOpen] = useState(false)
-    // Локальный оверрайд, чтобы аватарка обновилась в UI сразу после
-    // сохранения, без ожидания повторного запроса профиля с сервера.
-    const [localAvatarUrl, setLocalAvatarUrl] = useState(avatarUrl)
+    const { startChat, isStarting } = useStartChat()
 
+    const [localAvatarUrl, setLocalAvatarUrl] = useState(avatarUrl)
     const effectiveAvatarUrl = localAvatarUrl ?? avatarUrl
 
     return (
         <div className="flex flex-col items-center gap-2">
             <div className="relative">
-                {
-                    isMe ?
-                        <button
-                            onClick={() => setModalOpen(true)}
-                            className="w-20 h-20 rounded-full bg-surface-2 border-2 border-primary overflow-hidden flex items-center justify-center"
-                        >
-                            {effectiveAvatarUrl ? (
-                                <img src={effectiveAvatarUrl} alt={username} className="w-full h-full object-cover" />
-                            ) : (
-                                <span className="text-2xl text-text-muted">{username.charAt(0).toUpperCase()}</span>
-                            )}
-                        </button>
-                        :
-                        <div className="w-20 h-20 rounded-full bg-surface-2 border-2 border-primary overflow-hidden flex items-center justify-center">
-                            {effectiveAvatarUrl ? (
-                                <img src={effectiveAvatarUrl} alt={username} className="w-full h-full object-cover" />
-                            ) : (
-                                <span className="text-2xl text-text-muted">{username.charAt(0).toUpperCase()}</span>
-                            )}
-                        </div>
-                }
+                {isMe ? (
+                    <button
+                        onClick={() => setModalOpen(true)}
+                        className="w-20 h-20 rounded-full bg-surface-2 border-2 border-primary overflow-hidden flex items-center justify-center"
+                    >
+                        {effectiveAvatarUrl ? (
+                            <img src={effectiveAvatarUrl} alt={username} className="w-full h-full object-cover" />
+                        ) : (
+                            <span className="text-2xl text-text-muted">{username.charAt(0).toUpperCase()}</span>
+                        )}
+                    </button>
+                ) : (
+                    <div className="w-20 h-20 rounded-full bg-surface-2 border-2 border-primary overflow-hidden flex items-center justify-center">
+                        {effectiveAvatarUrl ? (
+                            <img src={effectiveAvatarUrl} alt={username} className="w-full h-full object-cover" />
+                        ) : (
+                            <span className="text-2xl text-text-muted">{username.charAt(0).toUpperCase()}</span>
+                        )}
+                    </div>
+                )}
 
                 {isMe && (
                     <button
@@ -59,6 +58,7 @@ const ProfileHeader = ({ avatarUrl, isMe, isOnline, lastSeen, username }: IProfi
                         }`}
                 />
             </div>
+
             <p className="text-sm font-medium">@{username}</p>
             <p className="text-[11px] text-text-muted flex items-center gap-1">
                 <Circle size={6} className={isOnline ? "fill-green-500 text-green-500" : "fill-text-muted text-text-muted"} />
@@ -67,22 +67,19 @@ const ProfileHeader = ({ avatarUrl, isMe, isOnline, lastSeen, username }: IProfi
 
             {!isMe && (
                 <div className="flex items-center gap-2 mt-1">
-                    <Link href={`/`} className="flex items-center gap-1.5 bg-primary text-white text-xs rounded-full px-4 py-2">
+                    <button
+                        onClick={() => startChat(userId)}
+                        disabled={isStarting}
+                        className="flex items-center gap-1.5 bg-primary text-white text-xs rounded-full px-4 py-2 disabled:opacity-50"
+                    >
                         <MessageCircle size={13} />
-                        Написать
-                    </Link>
+                        {isStarting ? "Открываем..." : "Написать"}
+                    </button>
                     <button className="flex items-center gap-1.5 bg-surface-2 text-text-muted text-xs rounded-full px-4 py-2">
                         <Phone size={13} />
                         Позвонить
                     </button>
                 </div>
-            )}
-
-            {isMe && (
-                <button className="flex items-center gap-1.5 text-primary text-xs mt-1">
-                    <Pencil size={12} />
-                    Изменить профиль
-                </button>
             )}
 
             {isMe && (
