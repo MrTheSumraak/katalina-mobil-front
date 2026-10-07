@@ -1,4 +1,3 @@
-
 import Logo from "@/ui/logo/logo";
 import Link from "next/link";
 

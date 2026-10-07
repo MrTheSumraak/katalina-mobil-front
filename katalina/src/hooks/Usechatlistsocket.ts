@@ -22,6 +22,12 @@ interface IncomingMessage {
 
 const WS_URL = process.env.NEXT_PUBLIC_WS_URL ?? "ws://192.168.0.3:8081"
 
+// Сколько последних id сообщений держим в памяти для дедупа — не нужно
+// хранить вечно, важно только отсечь дубль от повторной доставки, которая
+// случается в узком окне в несколько секунд (см. комментарий про
+// isCancelled ниже), а не отследить вообще все сообщения за всю историю.
+const SEEN_IDS_LIMIT = 200
+
 function isPresenceEvent(data: unknown): data is PresenceEvent {
     return typeof data === "object" && data !== null && (data as any).event === "presence"
 }
@@ -40,11 +46,31 @@ export function useChatListSocket(meId: string | undefined) {
     const wsRef = useRef<WebSocket | null>(null)
     const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
     const reconnectAttemptsRef = useRef(0)
+    const seenMessageIdsRef = useRef<string[]>([])
 
     useEffect(() => {
         if (!meId) return
 
+        // БАГ РАНЬШЕ: в dev-режиме React (StrictMode) эффект монтируется
+        // дважды подряд (mount → cleanup → mount). close() на сокете,
+        // который ещё не успел завершить handshake, не всегда репортит
+        // code 1000 — браузер может отдать 1006 ("abnormal closure"),
+        // потому что соединение оборвано ДО того, как оно реально
+        // открылось. Реконнект-логика ниже реагировала на любой код,
+        // кроме 1000, и переоткрывала "лишний" сокет поверх уже живого
+        // от второго монтирования — оба получали одни и те же события,
+        // и счётчик непрочитанных прибавлялся за каждое сообщение дважды.
+        //
+        // Фикс: isCancelled — что бы ни случилось с СТАРЫМ сокетом после
+        // того, как эффект уже очищен (следующий рендер его больше не
+        // хочет), onclose этого старого сокета не должен пытаться
+        // переподключаться — за реконнект отвечает только актуальный,
+        // ещё не отменённый экземпляр эффекта.
+        let isCancelled = false
+
         const connect = () => {
+            if (isCancelled) return
+
             const ws = new WebSocket(`${WS_URL}/ws/notifications`)
             wsRef.current = ws
 
@@ -53,6 +79,8 @@ export function useChatListSocket(meId: string | undefined) {
             }
 
             ws.onmessage = (event) => {
+                if (isCancelled) return
+
                 let data: unknown
                 try {
                     data = JSON.parse(event.data)
@@ -70,7 +98,17 @@ export function useChatListSocket(meId: string | undefined) {
                 }
 
                 const msg = data as IncomingMessage
-                if (!msg.chatId) return
+                if (!msg.chatId || !msg.id) return
+
+                // Дополнительная защита от повторной доставки (та же гонка
+                // при дубле соединения, но теперь уже не как первопричина,
+                // а как подстраховка — даже если где-то ещё протечёт
+                // дубль, счётчик от этого не съедет).
+                if (seenMessageIdsRef.current.includes(msg.id)) return
+                seenMessageIdsRef.current.push(msg.id)
+                if (seenMessageIdsRef.current.length > SEEN_IDS_LIMIT) {
+                    seenMessageIdsRef.current.shift()
+                }
 
                 queryClient.setQueryData<GetChatsResponse>(["chats"], (prev) => {
                     if (!prev) return prev
@@ -104,6 +142,7 @@ export function useChatListSocket(meId: string | undefined) {
             }
 
             ws.onclose = (event) => {
+                if (isCancelled) return
                 if (event.code !== 1000 && reconnectAttemptsRef.current < 5) {
                     const delay = Math.min(1000 * 2 ** reconnectAttemptsRef.current, 10000)
                     reconnectAttemptsRef.current += 1
@@ -115,6 +154,7 @@ export function useChatListSocket(meId: string | undefined) {
         connect()
 
         return () => {
+            isCancelled = true
             reconnectTimeoutRef.current && clearTimeout(reconnectTimeoutRef.current)
             wsRef.current?.close(1000, "component unmount")
         }

@@ -1,73 +1,7 @@
-// import { Message } from "@/hooks/useChat";
-// import Loader from "@/ui/loader/loader";
-
-// interface IMessageContent {
-//     ref: any
-//     isLoading: boolean
-//     messegesArray: Message[]
-//     meId: string | undefined
-// }
-
-// const INPUT_BAR_HEIGHT = 55;
-
-// const MessageContent = ({ isLoading, messegesArray, ref, meId }: IMessageContent) => {
-//     return (
-//         <div
-//             ref={ref}
-//             className="flex-1 max-h-[80%] overflow-y-auto  px-4 flex flex-col gap-3"
-//             style={{ paddingBottom: `calc(${INPUT_BAR_HEIGHT}px + env(safe-area-inset-bottom) + 16px)` }}
-//         >
-//             {isLoading ? (
-//                 <Loader label="Загружаем переписку..." />
-//             ) : (
-//                 <>
-//                     {messegesArray.length > 0 && (
-//                         <div className="flex justify-center">
-//                             <span className="text-[10px] tracking-wide text-text-muted bg-surface-2 px-3 py-1 rounded-full">
-//                                 TODAY
-//                             </span>
-//                         </div>
-//                     )}
-
-//                     {messegesArray.length === 0 ? (
-//                         <div className="flex flex-1 items-center justify-center">
-//                             <p className="text-text-muted text-sm">Сообщений пока нет — напишите первым</p>
-//                         </div>
-//                     ) : (
-//                         messegesArray.map((message) => {
-//                             const isMe = message.senderId === meId;
-//                             return (
-//                                 <div
-//                                     key={message.id}
-//                                     className={`flex flex-col max-w-[78%] ${isMe ? "self-end items-end" : "self-start items-start"}`}
-//                                 >
-//                                     <div
-//                                         className={`px-4 py-2.5 text-sm leading-snug rounded-bubble transition-opacity ${isMe ? "bg-primary text-white rounded-br-md" : "bg-surface-2 text-text rounded-bl-md"} ${message.pending ? "opacity-60" : ""}`}
-//                                     >
-//                                         {message.content}
-//                                     </div>
-//                                     <span className="text-[10px] text-text-muted mt-1">
-//                                         {message.createdAt
-//                                             ? new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-//                                             : ""}
-//                                         {message.pending && " · отправка..."}
-//                                     </span>
-//                                 </div>
-//                             );
-//                         })
-//                     )}
-//                 </>
-//             )}
-//         </div>
-//     )
-// }
-
-// export default MessageContent
-
 import { Message } from "@/hooks/useChat";
 import Loader from "@/ui/loader/loader";
 import { useState } from "react";
-import { X } from "lucide-react";
+import { Check, CheckCheck, X } from "lucide-react";
 
 interface IMessageContent {
     ref: any
@@ -114,10 +48,10 @@ const MessageContent = ({ isLoading, messegesArray, ref, meId }: IMessageContent
                             return (
                                 <div
                                     key={message.id}
-                                    className={`flex flex-col max-w-[78%] ${isMe ? "self-end items-end" : "self-start items-start"}`}
+                                    className={`flex flex-col max-w-[78%] min-w-0 ${isMe ? "self-end items-end" : "self-start items-start"}`}
                                 >
                                     <div
-                                        className={`text-sm leading-snug rounded-bubble overflow-hidden transition-opacity ${isMe ? "bg-primary text-white rounded-br-md" : "bg-surface-2 text-text rounded-bl-md"} ${message.pending ? "opacity-60" : ""} ${hasMedia ? "" : "px-4 py-2.5"}`}
+                                        className={`min-w-0 max-w-full wrap-anywhere text-sm leading-snug rounded-bubble overflow-hidden transition-opacity ${isMe ? "bg-primary text-white rounded-br-md" : "bg-surface-2 text-text rounded-bl-md"} ${message.pending ? "opacity-60" : ""} ${hasMedia ? "" : "px-4 py-2.5"}`}
                                     >
                                         {message.type === "image" && mediaSrc && (
                                             <img
@@ -133,14 +67,27 @@ const MessageContent = ({ isLoading, messegesArray, ref, meId }: IMessageContent
                                         )}
 
                                         {message.content && (
-                                            <p className={hasMedia ? "px-3 py-2" : ""}>{message.content}</p>
+                                            <p className={`min-w-0 max-w-full ${hasMedia ? "px-3 py-2" : ""
+                                                }`}>{message.content}</p>
                                         )}
                                     </div>
-                                    <span className="text-[10px] text-text-muted mt-1">
+                                    <span className="flex items-center gap-1 text-[10px] text-text-muted mt-1">
                                         {message.createdAt
                                             ? new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
                                             : ""}
                                         {message.pending && (hasMedia ? " · загрузка..." : " · отправка...")}
+
+                                        {/* Галочки — только на своих сообщениях, и только
+                                            когда они реально сохранены на сервере (не
+                                            pending: оптимистичное сообщение ещё не "отправлено"
+                                            в полном смысле, у него даже id временный). */}
+                                        {isMe && !message.pending && (
+                                            message.read ? (
+                                                <CheckCheck size={13} className="text-primary shrink-0" aria-label="Прочитано" />
+                                            ) : (
+                                                <Check size={13} className="text-text-muted shrink-0" aria-label="Отправлено" />
+                                            )
+                                        )}
                                     </span>
                                 </div>
                             );

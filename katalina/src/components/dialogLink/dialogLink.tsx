@@ -41,15 +41,11 @@ const DialogLink = ({ dialog }: IDialogLink) => {
             <div className="flex-1 min-w-0">
                 <div className="flex justify-between">
                     <span className="text-sm font-medium truncate">{dialog.name}</span>
-                    {/* Было dialog.createdAt — это дата СОЗДАНИЯ чата, а не
-                        последнего сообщения, отсюда и странная дата на
-                        скрине. В списке диалогов нужно время последнего
-                        сообщения. */}
                     <span className="text-xs text-text-muted shrink-0 ml-2">
                         {formatDialogTimestamp(dialog.lastMessage?.sentAt)}
                     </span>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex max-w-full justify-between">
                     <p className="text-xs text-text-muted truncate">{dialog.lastMessage.content}</p>
                     {dialog.unreadCount > 0 && (
                         <span className="bg-primary text-white text-[10px] rounded-full px-1.5 py-0.5 ml-2">

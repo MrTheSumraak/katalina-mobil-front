@@ -27,6 +27,11 @@ export interface Message {
     attachmentSize?: number
     attachmentMime?: string
     localPreviewUrl?: string
+
+    // true — собеседник прочитал это сообщение. У свежесозданных
+    // (optimistic) сообщений всегда false, пока не придёт либо сама
+    // замена с сервера, либо отдельное событие "read" ниже.
+    read?: boolean
 }
 
 interface PresenceEvent {
@@ -34,6 +39,13 @@ interface PresenceEvent {
     userId: string
     isOnline: boolean
     lastSeenAt?: string
+}
+
+interface ReadEvent {
+    event: "read"
+    chatId: string
+    readerId: string
+    readAt: string
 }
 
 interface UseChatOptions {
@@ -45,6 +57,10 @@ const WS_URL = process.env.NEXT_PUBLIC_WS_URL ?? "ws://192.168.0.3:8081"
 
 function isPresenceEvent(data: unknown): data is PresenceEvent {
     return typeof data === "object" && data !== null && (data as any).event === "presence"
+}
+
+function isReadEvent(data: unknown): data is ReadEvent {
+    return typeof data === "object" && data !== null && (data as any).event === "read"
 }
 
 export function useChat({ chatId, senderId }: UseChatOptions) {
@@ -86,9 +102,20 @@ export function useChat({ chatId, senderId }: UseChatOptions) {
     const wsRef = useRef<WebSocket | null>(null)
     const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
     const reconnectAttemptsRef = useRef(0)
+    // БАГ: в dev (React StrictMode) эффект монтируется дважды подряд
+    // (mount → cleanup → mount). close() на сокете, который ещё не успел
+    // завершить handshake, не всегда репортит code 1000 — браузер может
+    // отдать 1006 ("abnormal closure"). Реконнект-логика ниже реагировала
+    // на любой код, кроме 1000, и переоткрывала лишний сокет поверх уже
+    // живого от второго монтирования — оба слушали одни и те же события.
+    // Здесь баг не был заметен визуально (сообщения дедуплицируются по
+    // id чуть ниже), но лишнее соединение всё равно висело и ело ресурсы;
+    // в useChatListSocket та же гонка проявлялась уже заметно — там
+    // счётчик непрочитанных ничем не дедуплицировался и рос вдвое.
+    const isCancelledRef = useRef(false)
 
     const connect = useCallback(() => {
-        if (!chatId) return
+        if (!chatId || isCancelledRef.current) return
 
         const ws = new WebSocket(`${WS_URL}/ws?chatId=${chatId}`)
         wsRef.current = ws
@@ -100,6 +127,8 @@ export function useChat({ chatId, senderId }: UseChatOptions) {
         }
 
         ws.onmessage = (event) => {
+            if (isCancelledRef.current) return
+
             let data: unknown
             try {
                 data = JSON.parse(event.data)
@@ -113,6 +142,27 @@ export function useChat({ chatId, senderId }: UseChatOptions) {
                     setCompanionOnline(data.isOnline)
                     setCompanionLastSeenAt(data.lastSeenAt ?? null)
                 }
+                return
+            }
+
+            if (isReadEvent(data)) {
+                // broadcastToChat на бэке шлёт событие ВСЕМ участникам
+                // чата, включая самого читателя (это нормально для его
+                // же других вкладок/устройств) — но если это Я только что
+                // прочитал чужие сообщения, НЕ нужно помечать прочитанными
+                // СВОИ, иначе при каждом открытии чата свои же сообщения
+                // ошибочно залипали бы в "прочитано" независимо от того,
+                // видел их собеседник или нет.
+                if (data.readerId === senderId) return
+
+                const readAtMs = new Date(data.readAt).getTime()
+                queryClient.setQueryData<Message[]>(queryKey, (prev = []) =>
+                    prev.map((m) =>
+                        m.senderId === senderId && !m.read && new Date(m.createdAt ?? 0).getTime() <= readAtMs
+                            ? { ...m, read: true }
+                            : m
+                    )
+                )
                 return
             }
 
@@ -146,6 +196,7 @@ export function useChat({ chatId, senderId }: UseChatOptions) {
         }
 
         ws.onclose = (event) => {
+            if (isCancelledRef.current) return
             setIsConnected(false)
             if (event.code !== 1000 && reconnectAttemptsRef.current < 5) {
                 const delay = Math.min(1000 * 2 ** reconnectAttemptsRef.current, 10000)
@@ -155,14 +206,17 @@ export function useChat({ chatId, senderId }: UseChatOptions) {
         }
 
         ws.onerror = () => {
+            if (isCancelledRef.current) return
             setWsError("Ошибка соединения с сервером")
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [chatId, senderId])
 
     useEffect(() => {
+        isCancelledRef.current = false
         connect()
         return () => {
+            isCancelledRef.current = true
             reconnectTimeoutRef.current && clearTimeout(reconnectTimeoutRef.current)
             wsRef.current?.close(1000, "component unmount")
         }

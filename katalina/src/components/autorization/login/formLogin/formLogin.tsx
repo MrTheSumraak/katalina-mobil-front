@@ -23,7 +23,7 @@ const FormLogin = () => {
         if (success) {
             CustomToast({
                 message: "Добро пожаловать!",
-                title: "Ура!",
+                title: "Успешный вход",
                 type: "success",
             });
         }
